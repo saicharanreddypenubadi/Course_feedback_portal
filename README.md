@@ -3,9 +3,9 @@
 Course Feedback Portal and Analytics Dashboard built with Google Sheets and Google Apps Script.
 
 ## Live Links
-- **Learner Feedback Portal:** PASTE_WG44_URL_HERE
-- **Analytics Dashboard (R1–R6):** PASTE_WG44_URL_HERE?page=dashboard
-- **Google Sheet (Viewer):** PASTE_SHEET_LINK_HERE
+- **Learner Feedback Portal:** https://script.google.com/macros/s/AKfycby4xpdznPu6A6njIEmrpD9utYHoY__yyl_6_7YfSAWvlOEZkFf_k7HEYazhPisiWg44/exec
+- **Analytics Dashboard (R1–R6):**  https://script.google.com/macros/s/AKfycby4xpdznPu6A6njIEmrpD9utYHoY__yyl_6_7YfSAWvlOEZkFf_k7HEYazhPisiWg44/exec?page=dashboard
+- **Google Sheet (Viewer):** https://docs.google.com/spreadsheets/d/1Z6iPy1ytBsTgp2-mbuN9njn5yMQtZdOj9Kg2_rIw9wc/edit?usp=sharing
 - **GitHub Repository:** https://github.com/saicharanreddypenubadi/Course_feedback_portal
 ## Features
 - **Automated Import & Cleaning (`Importdata.gs`, `Code.gs`):** Loads `Learners`, `Batches`, `Batch_Modules`, and `Feedback_Responses`; deduplicates keeping the latest response (D1), normalizes emails (D2), fuzzy-matches modules (D3), standardizes day-first dates (D4), and logs invalid rows to `Rejected` (D5–D7).
