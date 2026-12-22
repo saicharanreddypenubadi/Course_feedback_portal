@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course Feedback Dashboard</title>
+<style>
+  :root{
+    --bg:#f6f7f9;--card:#fff;--ink:#191919;--mut:#666;--line:#e3e5e8;
+    --s1:#257de0;--track:#eceef1;--warn:#c4332f;--warn-bg:#fdf0ef;
+    --ok:#0a8a17;--ok-bg:#eaf7ec;--amb:#a16207;--amb-bg:#fef9c3;--soft:#f1f4f8
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#121212;--card:#1c1c1c;--ink:#efefef;--mut:#9c9c9c;--line:#333;
+      --s1:#338ced;--track:#2a2a2a;--warn:#eb6263;--warn-bg:#2b1616;
+      --ok:#3aac23;--ok-bg:#142616;--amb:#facc15;--amb-bg:#2d2610;--soft:#202630
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{max-width:1160px;margin:0 auto;padding:20px 16px 60px}
+  header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+  h1{font-size:22px;margin:0}
+  h2{font-size:15px;margin:0 0 12px}
+  h3{font-size:13px;margin:14px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+  .mut{color:var(--mut);font-size:12px}
+  .hdr-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  a.btn,button{font:inherit;font-size:13px;font-weight:600;border-radius:8px;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  button.primary{background:var(--s1);color:#fff;border-color:var(--s1)}
+  button.primary:hover:not(:disabled){opacity:.92}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .notice{padding:10px 14px;border-radius:10px;background:var(--amb-bg);border:1px solid var(--amb);color:var(--amb);font-size:13px;margin-bottom:12px}
+  .errbox{padding:10px 14px;border-radius:10px;background:var(--warn-bg);border:1px solid var(--warn);color:var(--warn);font-size:13px;margin-bottom:12px}
+  .gate{max-width:420px;margin:48px auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}
+  .gate input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;margin-top:8px}
+  .gate button{margin-top:12px;width:100%;justify-content:center;padding:10px}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .filters label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:4px;min-width:140px;flex:1}
+  select,input[type="date"],input[type="search"],textarea{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+  .tab{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+  .tab.active{background:var(--s1);border-color:var(--s1);color:#fff}
+  .tab .badge-n{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:99px;font-size:11px;background:var(--warn-bg);color:var(--warn)}
+  .tab.active .badge-n{background:rgba(255,255,255,.22);color:#fff}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .kpi b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+  .kpi span{color:var(--mut);font-size:12px}
+  .kpi.click{cursor:pointer}
+  .kpi.click:hover{border-color:var(--s1)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px;margin-top:12px}
+  .bar{display:grid;grid-template-columns:minmax(110px,170px) 1fr 64px;gap:8px;align-items:center;margin:8px 0}
+  .bar .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+  .track{height:12px;background:var(--track);border-radius:6px;overflow:hidden}
+  .fill{height:100%;background:var(--s1);border-radius:6px}
+  .fill.low{background:var(--warn)}
+  .fill.ok{background:var(--ok)}
+  .val{text-align:right;font-variant-numeric:tabular-nums;font-size:12px;font-weight:600}
+  .wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+  th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mut);font-weight:600;font-size:12px;white-space:nowrap}
+  td.num,th.num{text-align:right}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+  .pill.low{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+  .pill.ok{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok)}
+  .pill.mid{background:var(--amb-bg);color:var(--amb);border:1px solid var(--amb)}
+  .pill.neu{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}
+  .toolbar label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:4px;min-width:170px}
+  .comment-list{list-style:none;margin:0;padding:0}
+  .comment-list li{padding:10px 0;border-bottom:1px solid var(--line)}
+  .comment-list li:last-child{border-bottom:0}
+  .c-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mut);margin-bottom:4px}
+  .c-line{margin:2px 0;font-size:13px}
+  .c-line strong{color:var(--mut);font-weight:600;margin-right:4px}
+  .attn-card{border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:14px;margin-bottom:12px;background:var(--card)}
+  .attn-card.done{border-left-color:var(--ok)}
+  .attn-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px}
+  .action-box{margin-top:12px;padding:12px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}
+  .action-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+  .chk{display:inline-flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;font-size:13px}
+  .chk input{width:17px;height:17px}
+  .action-box textarea{width:100%;margin-top:8px;min-height:60px;resize:vertical}
+  svg{display:block;width:100%;height:auto}
+  svg text{fill:var(--mut);font-size:11px}
+  .rej-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:10px}
+  .rej-item{padding:8px 10px;border-radius:8px;background:var(--soft);border:1px solid var(--line);font-size:12px}
+  .rej-item b{display:block;font-size:18px;color:var(--ink)}
+  .empty{padding:20px;text-align:center;color:var(--mut);font-size:13px}
+  [hidden]{display:none!important}
+  @media(max-width:600px){.bar{grid-template-columns:100px 1fr 54px}}
+</style>
+</head>
+<body>
+<main>
+  <!-- Passcode Gate (shown only when DASHBOARD_KEY is configured and missing/invalid) -->
+  <section id="gate" class="gate" hidden>
+    <h1 style="font-size:20px;margin-bottom:4px">Team Dashboard Access</h1>
+    <p class="mut" style="margin:0 0 10px">Enter the team passcode to view analytics, comments, and pending learner phone numbers.</p>
+    <form id="gateForm">
+      <label for="passInput" class="mut" style="font-weight:600">Team passcode</label>
+      <input id="passInput" type="password" autocomplete="current-password" placeholder="Enter passcode" required>
+      <button type="submit" class="primary">Unlock Dashboard</button>
+    </form>
+    <div id="gateErr" class="errbox" style="margin-top:12px" hidden></div>
+  </section>
+
+  <!-- Main Dashboard -->
+  <div id="app" hidden>
+    <header>
+      <div>
+        <h1>Course Feedback Dashboard</h1>
+        <span class="mut" id="upd">Loading...</span>
+      </div>
+      <div class="hdr-actions">
+        <button type="button" id="btnRefresh">Refresh</button>
+        <button type="button" id="btnLock" hidden>Lock</button>
+        <a class="btn" id="portalLink" href="./">Learner Portal</a>
+      </div>
+    </header>
+
+    <div id="secWarn" class="notice" hidden>
+      <strong>Security reminder:</strong> <code>DASHBOARD_KEY</code> is not yet set in Apps Script Project Settings &rarr; Script Properties. Learner emails and phone numbers in <strong>Pending Feedback (R3)</strong> are hidden until you set a passcode.
+    </div>
+    <div id="err" class="errbox" hidden></div>
+
+    <!-- Global Filters -->
+    <div class="filters" aria-label="Dashboard Filters">
+      <label>Course<select id="fc"></select></label>
+      <label>Batch<select id="fb"></select></label>
+      <label>Trainer<select id="ft"></select></label>
+      <label>Rating metric
+        <select id="fr">
+          <option value="overall">Overall</option>
+          <option value="teaching">Teaching</option>
+          <option value="content">Content</option>
+          <option value="pace">Pace</option>
+        </select>
+      </label>
+      <label>From date<input type="date" id="fdFrom"></label>
+      <label>To date<input type="date" id="fdTo"></label>
+      <button type="button" id="btnResetFilters" style="height:35px">Reset</button>
+    </div>
+
+    <!-- 6 PRD Views Navigation -->
+    <nav class="tabs" role="tablist" aria-label="Dashboard views">
+      <button type="button" class="tab active" data-view="r1">R1 · Overview</button>
+      <button type="button" class="tab" data-view="r2">R2 · Batch Comparison</button>
+      <button type="button" class="tab" data-view="r3">R3 · Pending Feedback</button>
+      <button type="button" class="tab" data-view="r4">R4 · Module Across Batches</button>
+      <button type="button" class="tab" data-view="r5">R5 · Trainer Profile</button>
+      <button type="button" class="tab" data-view="r6">R6 · Needs Attention<span class="badge-n" id="r6Badge">0</span></button>
+    </nav>
+
+    <!-- R1: Overview -->
+    <section id="view-r1" class="view">
+      <div class="kpis" id="r1Kpis"></div>
+      <div class="card" id="rejPanel" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h2 style="margin:0">Rejected / Superseded Breakdown (from <code>Rejected</code> tab)</h2>
+          <button type="button" onclick="$('rejPanel').hidden=true">Hide</button>
+        </div>
+        <div class="rej-grid" id="rejBreakdown"></div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h2>Weekly average <span id="trendMetric">overall</span> rating</h2>
+          <div id="r1Trend"></div>
+        </div>
+        <div class="card">
+          <h2>Rating distribution (<span id="distMetric">overall</span>)</h2>
+          <div id="r1Dist"></div>
+        </div>
+        <div class="card">
+          <h2>Average <span id="trMetric">overall</span> by trainer</h2>
+          <div id="r1Trainers"></div>
+        </div>
+        <div class="card">
+          <h2>Average <span id="moMetric">overall</span> by module</h2>
+          <div id="r1Modules"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- R2: Batch Comparison -->
+    <section id="view-r2" class="view" hidden>
+      <div class="card">
+        <h2>Batch Comparison (flagged <span class="pill low">Low response</span> below 50%)</h2>
+        <p class="mut" style="margin:-6px 0 12px" id="r2Note">Response rate = responses &divide; registered learners in batch, calculated per module (batch rate = total responses &divide; (learners &times; modules)).</p>
+        <div class="wrap"><table id="r2BatchTbl"></table></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h2>Per-module response rate breakdown</h2>
+        <div class="wrap"><table id="r2ModTbl"></table></div>
+      </div>
+    </section>
+
+    <!-- R3: Pending Feedback -->
+    <section id="view-r3" class="view" hidden>
+      <div class="card">
+        <h2>Pending Feedback — Coordinator Follow-up</h2>
+        <p class="mut" style="margin:-6px 0 12px">Shows learners yet to submit feedback for the selected batch &amp; module (evaluated against all cleaned submissions so follow-up calls are always accurate).</p>
+        <div class="toolbar">
+          <label>Batch<select id="r3Batch"></select></label>
+          <label>Module<select id="r3Module"></select></label>
+          <label style="flex:1;min-width:180px">Search learner<input type="search" id="r3Search" placeholder="Name, ID, email, or phone..."></label>
+          <button type="button" id="btnCopyPhones">Copy phone numbers</button>
+          <button type="button" id="btnExportCsv">Export CSV</button>
+        </div>
+        <div class="kpis" id="r3Kpis"></div>
+        <div class="wrap"><table id="r3Tbl"></table></div>
+      </div>
+    </section>
+
+    <!-- R4: Module Across Batches -->
+    <section id="view-r4" class="view" hidden>
+      <div class="card">
+        <h2>Module Across Batches</h2>
+        <div class="toolbar">
+          <label style="min-width:260px">Select module<select id="r4Module"></select></label>
+        </div>
+        <div id="r4Bars" style="margin-bottom:14px"></div>
+        <div class="wrap"><table id="r4Tbl"></table></div>
+      </div>
+    </section>
+
+    <!-- R5: Trainer Profile -->
+    <section id="view-r5" class="view" hidden>
+      <div class="card">
+        <div class="toolbar" style="justify-content:space-between;align-items:center">
+          <label style="min-width:260px">Select trainer<select id="r5Trainer"></select></label>
+          <span class="mut" id="r5Summary"></span>
+        </div>
+        <div class="kpis" id="r5Kpis"></div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h2>Trend over time (<span id="r5TrendMetric">overall</span>)</h2>
+          <div id="r5Trend"></div>
+        </div>
+        <div class="card">
+          <h2>Breakdown by batch &amp; module</h2>
+          <div class="wrap"><table id="r5Breakdown"></table></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <h2 style="margin:0">All Comments</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <label class="chk" style="font-weight:500;font-size:12px"><input type="checkbox" id="r5OnlyComments">Comments only</label>
+            <input type="search" id="r5Search" placeholder="Filter comments..." style="width:190px">
+          </div>
+        </div>
+        <ul class="comment-list" id="r5Comments"></ul>
+      </div>
+    </section>
+
+    <!-- R6: Needs Attention -->
+    <section id="view-r6" class="view" hidden>
+      <div class="card" style="margin-bottom:12px">
+        <h2 style="margin-bottom:4px">Needs Attention (Average Overall &lt; 3.0)</h2>
+        <p class="mut" style="margin:0">Batch &amp; module pairs scoring below 3.0 on Overall rating, with learner comments. Mark <strong>Action taken</strong> and save notes directly back to the <code>Actions</code> tab in Google Sheets.</p>
+      </div>
+      <div id="r6List"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+var  = <?!e;var APP_URL = <?!= JSON.stringify(typeof appUrl !== 'undefined' ? appUrl : '') ?>;
+var INITIAL_KEY = <?!= JSON.stringify(typeof initialKey !== 'undefined' ? initialKey : '') ?>;
+
+var $ = function(i){ return document.getElementById(i); };
+var RAW = null;
+var CURRENT_KEY = '';
+var ACTIVE_VIEW = 'r1';
+
+(function(){
+  var saved = '';
+  try { saved = sessionStorage.getItem('cf_dash_key') || ''; } catch(e){}
+  CURRENT_KEY = INITIAL_KEY || saved || '';
+  if (INITIAL_KEY) {
+    try { sessionStorage.setItem('cf_dash_key', INITIAL_KEY); } catch(e){}
+  }
+  var a = $('portalLink');
+  if (!IS_STATIC_HOST && APP_URL) a.href = APP_URL;
+  else if (!IS_STATIC_HOST) a.href = '?page=portal';
+  else a.href = './';
+})();
+
+function esc(s){
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function avg(arr){
+  var valid = arr.filter(function(v){ return v !== null && v !== undefined && !isNaN(v); });
+  if (!valid.length) return null;
+  var sum = 0; for (var i = 0; i < valid.length; i++) sum += valid[i];
+  return sum / valid.length;
+}
+
+function fmtAvg(v){ return v === null ? '—' : v.toFixed(2); }
+function fmtPct(v){ return (v === null || isNaN(v)) ? '—' : (v * 100).toFixed(1) + '%'; }
+
+function callApi(action, payload){
+  return new Promise(function(resolve, reject){
+    if (!IS_STATIC_HOST && window.google && google.script && google.script.run){
+      var runner = google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(function(err){ reject(new Error((err && err.message) || String(err))); });
+      if (action === 'dashboard') runner.getDashboardData(payload.key || '');
+      else if (action === 'saveAction') runner.saveAction(payload.key || '', payload.payload || {});
+      else reject(new Error('Unknown action: ' + action));
+      return;
+    }
+    fetch('/api/gas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action: action }, payload))
+    })
+      .then(function(r){ return r.json(); })
+      .then(resolve)
+      .catch(function(err){ reject(new Error((err && err.message) || 'Network error')); });
+  });
+}
+
+function showErr(msg){
+  if (!msg){ $('err').hidden = true; $('err').textContent = ''; return; }
+  $('err').textContent = msg; $('err').hidden = false;
+}
+
+function loadData(){
+  $('upd').textContent = 'Refreshing...';
+  showErr('');
+  callApi('dashboard', { key: CURRENT_KEY })
+    .then(function(res){
+      if (!res || !res.ok){
+        if (res && res.authRequired){
+          $('app').hidden = true;
+          $('gate').hidden = false;
+          if (CURRENT_KEY || (res && res.error && res.error.indexOf('Incorrect') !== -1)){
+            $('gateErr').textContent = res.error;
+            $('gateErr').hidden = false;
+          } else {
+            $('gateErr').hidden = true;
+          }
+          return;
+        }
+        $('gate').hidden = true;
+        $('app').hidden = false;
+        showErr((res && res.error) || 'Could not load dashboard data.');
+        $('upd').textContent = 'Load failed';
+        return;
+      }
+      RAW = res;
+      $('gate').hidden = true;
+      $('app').hidden = false;
+      $('secWarn').hidden = !!res.keyConfigured;
+      $('btnLock').hidden = !res.keyConfigured;
+      $('upd').textContent = 'Live · Last updated ' + res.updated + ' (' + res.rows.length + ' clean rows)';
+      populateFilterDropdowns();
+      populateViewSelectors();
+      renderAll();
+    })
+    .catch(function(err){
+      $('gate').hidden = true;
+      $('app').hidden = false;
+      showErr('Error loading dashboard: ' + err.message);
+      $('upd').textContent = 'Error';
+    });
+}
+
+function uniqSorted(arr){
+  var m = {}; arr.forEach(function(v){ if (v) m[v] = true; });
+  return Object.keys(m).sort();
+}
+
+function fillSelect(id, items, allLabel, keepVal){
+  var sel = $(id);
+  var prev = keepVal !== undefined ? keepVal : sel.value;
+  sel.innerHTML = (allLabel ? '<option value="">' + esc(allLabel) + '</option>' : '') +
+    items.map(function(v){ return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join('');
+  if (prev && items.indexOf(prev) !== -1) sel.value = prev;
+  else if (!allLabel && items.length) sel.value = items[0];
+}
+
+function populateFilterDropdowns(){
+  var allRows = RAW.rows || [];
+  var bms = RAW.batchModules || [];
+  fillSelect('fc', uniqSorted(allRows.map(function(r){ return r.course; }).concat(bms.map(function(b){ return b.course; }))), 'All courses');
+  fillSelect('fb', uniqSorted(allRows.map(function(r){ return r.batch; }).concat(bms.map(function(b){ return b.batch; }))), 'All batches');
+  fillSelect('ft', uniqSorted(allRows.map(function(r){ return r.trainer; }).concat(bms.map(function(b){ return b.trainer; }))), 'All trainers');
+}
+
+function populateViewSelectors(){
+  var bms = RAW.batchModules || [];
+  var batches = uniqSorted(bms.map(function(b){ return b.batch; }));
+  fillSelect('r3Batch', batches, null);
+  updateR3Modules();
+
+  var modules = uniqSorted(bms.map(function(b){ return b.module; }).concat((RAW.rows || []).map(function(r){ return r.module; })));
+  var modBatchCount = {};
+  bms.forEach(function(b){ modBatchCount[b.module] = (modBatchCount[b.module] || 0) + 1; });
+  var curR4 = $('r4Module').value;
+  fillSelect('r4Module', modules, null, curR4 || modules.filter(function(m){ return (modBatchCount[m] || 0) >= 2; })[0]);
+
+  var trainers = uniqSorted(bms.map(function(b){ return b.trainer; }).concat((RAW.rows || []).map(function(r){ return r.trainer; })));
+  fillSelect('r5Trainer', trainers, null);
+}
+
+function updateR3Modules(){
+  var b = $('r3Batch').value;
+  var mods = uniqSorted((RAW.batchModules || []).filter(function(x){ return x.batch === b; }).map(function(x){ return x.module; }));
+  fillSelect('r3Module', mods, null);
+}
+
+function getFilters(){
+  return {
+    course: $('fc').value,
+    batch: $('fb').value,
+    trainer: $('ft').value,
+    metric: $('fr').value || 'overall',
+    from: $('fdFrom').value,
+    to: $('fdTo').value
+  };
+}
+
+function datePart(ts){
+  var m = String(ts || '').match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : '';
+}
+
+function getFilteredRows(f){
+  return (RAW.rows || []).filter(function(r){
+    if (f.course && r.course !== f.course) return false;
+    if (f.batch && r.batch !== f.batch) return false;
+    if (f.trainer && r.trainer !== f.trainer) return false;
+    if (f.from || f.to){
+      var d = datePart(r.ts);
+      if (!d) return false;
+      if (f.from && d < f.from) return false;
+      if (f.to && d > f.to) return false;
+    }
+    return true;
+  });
+}
+
+function weekStart(dateStr){
+  if (!dateStr) return '';
+  var p = dateStr.split('-');
+  var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  if (isNaN(dt.getTime())) return '';
+  var day = dt.getDay();
+  var diff = (day === 0 ? -6 : 1 - day);
+  dt.setDate(dt.getDate() + diff);
+  return dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
+}
+
+function renderBars(elId, items, maxVal, valueFmt, colorFn){
+  if (!items.length){ $(elId).innerHTML = '<div class="empty">No data for current filters.</div>'; return; }
+  $(elId).innerHTML = items.map(function(it){
+    var pct = Math.max(0, Math.min(100, (it.val / maxVal) * 100));
+    var cls = colorFn ? colorFn(it.val) : '';
+    return '<div class="bar">' +
+      '<div class="n" title="' + esc(it.label) + '">' + esc(it.label) + '</div>' +
+      '<div class="track"><div class="fill ' + cls + '" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+      '<div class="val">' + esc(valueFmt ? valueFmt(it.val, it) : it.val.toFixed(2)) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function renderLineChart(elId, points){
+  if (!points.length){ $(elId).innerHTML = '<div class="empty">No dated responses for current filters.</div>'; return; }
+  var W = 520, H = 200, L = 34, R = 16, T = 16, B = 34;
+  var pw = W - L - R, ph = H - T - B;
+  var xs = points.map(function(_, i){ return points.length === 1 ? L + pw / 2 : L + (i / (points.length - 1)) * pw; });
+  var ys = points.map(function(p){ return T + ((5 - Math.max(1, Math.min(5, p.avg))) / 4) * ph; });
+
+  var grid = [1,2,3,4,5].map(function(v){
+    var y = T + ((5 - v) / 4) * ph;
+    return '<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>' +
+           '<text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end">'+v+'</text>';
+  }).join('');
+
+  var poly = points.length > 1
+    ? '<polyline fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-linejoin="round" points="' +
+      points.map(function(_,i){ return xs[i].toFixed(1)+','+ys[i].toFixed(1); }).join(' ') + '"/>'
+    : '';
+
+  var step = Math.max(1, Math.ceil(points.length / 6));
+  var dots = points.map(function(p, i){
+    var lbl = (i % step === 0 || i === points.length - 1)
+      ? '<text x="'+xs[i].toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(p.label.slice(5))+'</text>' : '';
+    return '<circle cx="'+xs[i].toFixed(1)+'" cy="'+ys[i].toFixed(1)+'" r="4" fill="var(--s1)">' +
+           '<title>Week of '+esc(p.label)+': '+p.avg.toFixed(2)+' ('+p.n+' responses)</title></circle>' + lbl;
+  }).join('');
+
+  $(elId).innerHTML = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Weekly rating trend">'+grid+poly+dots+'</svg>';
+}
+
+function buildWeeklySeries(rows, metric){
+  var g = {};
+  rows.forEach(function(r){
+    var w = weekStart(datePart(r.ts));
+    var v = r[metric];
+    if (!w || v === null || v === undefined) return;
+    if (!g[w]) g[w] = [];
+    g[w].push(v);
+  });
+  return Object.keys(g).sort().map(function(w){
+    return { label: w, avg: avg(g[w]), n: g[w].length };
+  });
+}
+
+function ratingColorClass(v){ return v < 3 ? 'low' : (v >= 4 ? 'ok' : ''); }
+
+function renderR1(rows, f){
+  var m = f.metric;
+  $('trendMetric').textContent = m;
+  $('distMetric').textContent = m;
+  $('trMetric').textContent = m;
+  $('moMetric').textContent = m;
+
+  $('r1Kpis').innerHTML = [
+    ['Total responses', rows.length, ''],
+    ['Avg overall', fmtAvg(avg(rows.map(function(r){ return r.overall; }))), ''],
+    ['Avg teaching', fmtAvg(avg(rows.map(function(r){ return r.teaching; }))), ''],
+    ['Avg content', fmtAvg(avg(rows.map(function(r){ return r.content; }))), ''],
+    ['Avg pace', fmtAvg(avg(rows.map(function(r){ return r.pace; }))), ''],
+    ['Rejected rows', RAW.rejectedCount || 0, 'click" id="rejKpi" title="Click to inspect breakdown']
+  ].map(function(k){
+    return '<div class="card kpi ' + k[2] + '"><span>' + esc(k[0]) + '</span><b>' + esc(k[1]) + '</b></div>';
+  }).join('');
+
+  if ($('rejKpi')){
+    $('rejKpi').addEventListener('click', function(){ $('rejPanel').hidden = !$('rejPanel').hidden; });
+  }
+  var rb = RAW.rejectedByCode || {};
+  $('rejBreakdown').innerHTML = [
+    ['D1 · Duplicates superseded', rb.D1 || 0],
+    ['D5 · Invalid / unregistered email', rb.D5 || 0],
+    ['D6 · Module not in batch', rb.D6 || 0],
+    ['D7 · Missing / invalid rating', rb.D7 || 0]
+  ].map(function(it){
+    return '<div class="rej-item"><b>'+it[1]+'</b>'+esc(it[0])+'</div>';
+  }).join('');
+
+  renderLineChart('r1Trend', buildWeeklySeries(rows, m));
+
+  var counts = {1:0,2:0,3:0,4:0,5:0}, tot = 0;
+  rows.forEach(function(r){
+    var v = r[m];
+    if (v >= 1 && v <= 5){ counts[Math.round(v)]++; tot++; }
+  });
+  renderBars('r1Dist', [5,4,3,2,1].map(function(s){
+    return { label: s + ' star' + (s > 1 ? 's' : ''), val: tot ? (counts[s]/tot)*100 : 0, cnt: counts[s] };
+  }), 100, function(v, it){ return it.cnt + ' (' + v.toFixed(0) + '%)'; }, function(){ return ''; });
+
+  function groupAvg(keyFn){
+    var g = {};
+    rows.forEach(function(r){
+      var k = keyFn(r);
+      if (!k || r[m] === null) return;
+      if (!g[k]) g[k] = [];
+      g[k].push(r[m]);
+    });
+    return Object.keys(g).map(function(k){
+      return { label: k, val: avg(g[k]), cnt: g[k].length };
+    }).sort(function(a,b){ return b.val - a.val; });
+  }
+
+  renderBars('r1Trainers', groupAvg(function(r){ return r.trainer; }), 5, function(v, it){ return v.toFixed(2) + ' (' + it.cnt + ')'; }, ratingColorClass);
+  renderBars('r1Modules', groupAvg(function(r){ return r.module; }), 5, function(v, it){ return v.toFixed(2) + ' (' + it.cnt + ')'; }, ratingColorClass);
+}
+
+function renderR2(rows, f){
+  var bms = (RAW.batchModules || []).filter(function(bm){
+    if (f.course && bm.course !== f.course) return false;
+    if (f.batch && bm.batch !== f.batch) return false;
+    if (f.trainer && bm.trainer !== f.trainer) return false;
+    return true;
+  });
+
+  var respByBM = {};
+  rows.forEach(function(r){
+    var k = r.batch + '||' + r.module;
+    if (!respByBM[k]) respByBM[k] = [];
+    respByBM[k].push(r);
+  });
+
+  var byBatch = {};
+  bms.forEach(function(bm){
+    if (!byBatch[bm.batch]){
+      byBatch[bm.batch] = {
+        batch: bm.batch, course: bm.course,
+        enrolled: (RAW.enrolledCounts || {})[bm.batch] || 0,
+        modCount: 0, respRows: []
+      };
+    }
+    byBatch[bm.batch].modCount++;
+    var list = respByBM[bm.batch + '||' + bm.module] || [];
+    byBatch[bm.batch].respRows = byBatch[bm.batch].respRows.concat(list);
+  });
+
+  var batchRows = Object.keys(byBatch).sort().map(function(b){
+    var o = byBatch[b];
+    var expected = o.enrolled * o.modCount;
+    var rate = expected ? o.respRows.length / expected : 0;
+    return {
+      batch: o.batch, course: o.course, enrolled: o.enrolled, modCount: o.modCount,
+      expected: expected, actual: o.respRows.length, rate: rate,
+      teaching: avg(o.respRows.map(function(r){ return r.teaching; })),
+      content: avg(o.respRows.map(function(r){ return r.content; })),
+      pace: avg(o.respRows.map(function(r){ return r.pace; })),
+      overall: avg(o.respRows.map(function(r){ return r.overall; }))
+    };
+  });
+
+  $('r2Note').textContent = (f.from || f.to)
+    ? 'Note: Date filter is active — response counts reflect only responses in the selected date window.'
+    : 'Response rate = responses ÷ learners registered in batch, calculated per module (batch rate = total responses ÷ (learners × modules)).';
+
+  $('r2BatchTbl').innerHTML = '<thead><tr><th>Batch</th><th>Course</th><th class="num">Learners</th><th class="num">Modules</th><th class="num">Responses / Exp.</th><th>Response rate</th><th>Status</th><th class="num">Teach</th><th class="num">Content</th><th class="num">Pace</th><th class="num">Overall</th></tr></thead><tbody>' +
+    (batchRows.length ? batchRows.map(function(x){
+      var low = x.rate < 0.5;
+      return '<tr><td><b>'+esc(x.batch)+'</b></td><td>'+esc(x.course)+'</td>' +
+        '<td class="num">'+x.enrolled+'</td><td class="num">'+x.modCount+'</td>' +
+        '<td class="num">'+x.actual+' / '+x.expected+'</td>' +
+        '<td style="min-width:130px"><div style="display:flex;align-items:center;gap:6px"><div class="track" style="flex:1"><div class="fill '+(low?'low':'ok')+'" style="width:'+Math.min(100,x.rate*100).toFixed(0)+'%"></div></div><span>'+fmtPct(x.rate)+'</span></div></td>' +
+        '<td>'+(low ? '<span class="pill low">Low response</span>' : '<span class="pill ok">Healthy</span>')+'</td>' +
+        '<td class="num">'+fmtAvg(x.teaching)+'</td><td class="num">'+fmtAvg(x.content)+'</td><td class="num">'+fmtAvg(x.pace)+'</td><td class="num"><b>'+fmtAvg(x.overall)+'</b></td></tr>';
+    }).join('') : '<tr><td colspan="11" class="empty">No batches match current filters.</td></tr>') + '</tbody>';
+
+  var modRows = bms.map(function(bm){
+    var enrolled = (RAW.enrolledCounts || {})[bm.batch] || 0;
+    var list = respByBM[bm.batch + '||' + bm.module] || [];
+    var rate = enrolled ? list.length / enrolled : 0;
+    return {
+      batch: bm.batch, module: bm.module, trainer: bm.trainer,
+      enrolled: enrolled, actual: list.length, rate: rate,
+      overall: avg(list.map(function(r){ return r.overall; }))
+    };
+  }).sort(function(a,b){ return a.rate - b.rate; });
+
+  $('r2ModTbl').innerHTML = '<thead><tr><th>Batch</th><th>Module</th><th>Trainer</th><th class="num">Responses / Learners</th><th class="num">Rate</th><th>Status</th><th class="num">Avg Overall</th></tr></thead><tbody>' +
+    (modRows.length ? modRows.map(function(x){
+      var low = x.rate < 0.5;
+      return '<tr><td>'+esc(x.batch)+'</td><td>'+esc(x.module)+'</td><td>'+esc(x.trainer)+'</td>' +
+        '<td class="num">'+x.actual+' / '+x.enrolled+'</td><td class="num">'+fmtPct(x.rate)+'</td>' +
+        '<td>'+(low ? '<span class="pill low">Low response</span>' : '<span class="pill ok">Healthy</span>')+'</td>' +
+        '<td class="num"><b>'+fmtAvg(x.overall)+'</b></td></tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">No modules match current filters.</td></tr>') + '</tbody>';
+}
+
+function getCurrentPendingList(){
+  var b = $('r3Batch').value;
+  var m = $('r3Module').value;
+  var list = (RAW.pendingMap || {})[b + '||' + m] || [];
+  var q = $('r3Search').value.trim().toLowerCase();
+  if (!q) return list;
+  return list.filter(function(l){
+    return (l.name||'').toLowerCase().indexOf(q) !== -1 ||
+           (l.learnerId||'').toLowerCase().indexOf(q) !== -1 ||
+           (l.email||'').toLowerCase().indexOf(q) !== -1 ||
+           (l.phone||'').toLowerCase().indexOf(q) !== -1;
+  });
+}
+
+function renderR3(){
+  var b = $('r3Batch').value;
+  var m = $('r3Module').value;
+  var enrolled = (RAW.enrolledCounts || {})[b] || 0;
+  var allPending = (RAW.pendingMap || {})[b + '||' + m] || [];
+  var responded = Math.max(0, enrolled - allPending.length);
+  var rate = enrolled ? responded / enrolled : 0;
+  var shown = getCurrentPendingList();
+
+  $('r3Kpis').innerHTML = [
+    ['Registered learners', enrolled],
+    ['Responded', responded],
+    ['Pending follow-up', allPending.length],
+    ['Response rate', fmtPct(rate) + (rate < 0.5 ? ' (Low)' : '')]
+  ].map(function(k){
+    return '<div class="card kpi"><span>'+esc(k[0])+'</span><b>'+esc(k[1])+'</b></div>';
+  }).join('');
+
+  $('btnCopyPhones').disabled = !RAW.piiUnlocked || !shown.length;
+  $('btnExportCsv').disabled = !shown.length;
+
+  $('r3Tbl').innerHTML = '<thead><tr><th>Learner ID</th><th>Name</th><th>Email</th><th>Phone</th></tr></thead><tbody>' +
+    (shown.length ? shown.map(function(l){
+      var phoneCell = RAW.piiUnlocked && l.phone
+        ? '<a href="tel:'+esc(l.phone)+'" style="color:var(--s1);text-decoration:none;font-weight:600">'+esc(l.phone)+'</a>'
+        : '<span class="mut">'+esc(l.phone || '—')+'</span>';
+      return '<tr><td>'+esc(l.learnerId)+'</td><td><b>'+esc(l.name)+'</b></td><td>'+esc(l.email)+'</td><td>'+phoneCell+'</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="empty">'+(allPending.length ? 'No learners match your search.' : 'All learners in this batch have submitted feedback for this module!')+'</td></tr>') + '</tbody>';
+}
+
+function renderR4(rows, f){
+  var mod = $('r4Module').value;
+  var bms = (RAW.batchModules || []).filter(function(bm){
+    if (bm.module !== mod) return false;
+    if (f.course && bm.course !== f.course) return false;
+    if (f.batch && bm.batch !== f.batch) return false;
+    if (f.trainer && bm.trainer !== f.trainer) return false;
+    return true;
+  });
+
+  var m = f.metric;
+  var list = bms.map(function(bm){
+    var mRows = rows.filter(function(r){ return r.batch === bm.batch && r.module === bm.module; });
+    var enrolled = (RAW.enrolledCounts || {})[bm.batch] || 0;
+    return {
+      batch: bm.batch, course: bm.course, trainer: bm.trainer,
+      enrolled: enrolled, actual: mRows.length,
+      rate: enrolled ? mRows.length / enrolled : 0,
+      teaching: avg(mRows.map(function(r){ return r.teaching; })),
+      content: avg(mRows.map(function(r){ return r.content; })),
+      pace: avg(mRows.map(function(r){ return r.pace; })),
+      overall: avg(mRows.map(function(r){ return r.overall; })),
+      metricVal: avg(mRows.map(function(r){ return r[m]; }))
+    };
+  });
+
+  renderBars('r4Bars', list.filter(function(x){ return x.metricVal !== null; }).map(function(x){
+    return { label: x.batch + ' (' + (x.trainer || 'TBD') + ')', val: x.metricVal, cnt: x.actual };
+  }), 5, function(v, it){ return v.toFixed(2) + ' (' + it.cnt + ')'; }, ratingColorClass);
+
+  $('r4Tbl').innerHTML = '<thead><tr><th>Batch</th><th>Course</th><th>Trainer</th><th class="num">Resp / Learners</th><th class="num">Rate</th><th>Status</th><th class="num">Teach</th><th class="num">Content</th><th class="num">Pace</th><th class="num">Overall</th></tr></thead><tbody>' +
+    (list.length ? list.map(function(x){
+      var low = x.rate < 0.5;
+      return '<tr><td><b>'+esc(x.batch)+'</b></td><td>'+esc(x.course)+'</td><td>'+esc(x.trainer)+'</td>' +
+        '<td class="num">'+x.actual+' / '+x.enrolled+'</td><td class="num">'+fmtPct(x.rate)+'</td>' +
+        '<td>'+(low ? '<span class="pill low">Low response</span>' : '<span class="pill ok">Healthy</span>')+'</td>' +
+        '<td class="num">'+fmtAvg(x.teaching)+'</td><td class="num">'+fmtAvg(x.content)+'</td><td class="num">'+fmtAvg(x.pace)+'</td><td class="num"><b>'+fmtAvg(x.overall)+'</b></td></tr>';
+    }).join('') : '<tr><td colspan="10" class="empty">No batches match this module and filters.</td></tr>') + '</tbody>';
+}
+
+function renderR5(rows, f){
+  var trainer = $('r5Trainer').value;
+  var m = f.metric;
+  $('r5TrendMetric').textContent = m;
+
+  var tRows = rows.filter(function(r){ return r.trainer === trainer; });
+  var tBMs = (RAW.batchModules || []).filter(function(bm){
+    if (bm.trainer !== trainer) return false;
+    if (f.course && bm.course !== f.course) return false;
+    if (f.batch && bm.batch !== f.batch) return false;
+    return true;
+  });
+
+  $('r5Summary').textContent = tBMs.length + ' batch-module assignment' + (tBMs.length === 1 ? '' : 's') + ' · ' + tRows.length + ' responses';
+  $('r5Kpis').innerHTML = [
+    ['Responses', tRows.length],
+    ['Avg overall', fmtAvg(avg(tRows.map(function(r){ return r.overall; })))],
+    ['Avg teaching', fmtAvg(avg(tRows.map(function(r){ return r.teaching; })))],
+    ['Avg content', fmtAvg(avg(tRows.map(function(r){ return r.content; })))],
+    ['Avg pace', fmtAvg(avg(tRows.map(function(r){ return r.pace; })))]
+  ].map(function(k){
+    return '<div class="card kpi"><span>'+esc(k[0])+'</span><b>'+esc(k[1])+'</b></div>';
+  }).join('');
+
+  renderLineChart('r5Trend', buildWeeklySeries(tRows, m));
+
+  $('r5Breakdown').innerHTML = '<thead><tr><th>Batch</th><th>Module</th><th class="num">Resp / Enrolled</th><th class="num">Teach</th><th class="num">Content</th><th class="num">Pace</th><th class="num">Overall</th></tr></thead><tbody>' +
+    (tBMs.length ? tBMs.map(function(bm){
+      var list = tRows.filter(function(r){ return r.batch === bm.batch && r.module === bm.module; });
+      var enr = (RAW.enrolledCounts || {})[bm.batch] || 0;
+      return '<tr><td>'+esc(bm.batch)+'</td><td>'+esc(bm.module)+'</td><td class="num">'+list.length+' / '+enr+'</td>' +
+        '<td class="num">'+fmtAvg(avg(list.map(function(r){ return r.teaching; })))+'</td>' +
+        '<td class="num">'+fmtAvg(avg(list.map(function(r){ return r.content; })))+'</td>' +
+        '<td class="num">'+fmtAvg(avg(list.map(function(r){ return r.pace; })))+'</td>' +
+        '<td class="num"><b>'+fmtAvg(avg(list.map(function(r){ return r.overall; })))+'</b></td></tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">No assignments match current filters.</td></tr>') + '</tbody>';
+
+  var onlyC = $('r5OnlyComments').checked;
+  var q = $('r5Search').value.trim().toLowerCase();
+  var comm = tRows.slice().sort(function(a,b){ return String(b.ts).localeCompare(String(a.ts)); }).filter(function(r){
+    var has = !!(r.liked || r.improve);
+    if (onlyC && !has) return false;
+    if (q && (r.liked+' '+r.improve+' '+r.module+' '+r.batch).toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+
+  $('r5Comments').innerHTML = comm.length ? comm.map(function(r){
+    var pCls = r.overall < 3 ? 'low' : (r.overall >= 4 ? 'ok' : 'mid');
+    return '<li><div class="c-meta"><span class="pill '+pCls+'">Overall '+esc(r.overall)+'</span>' +
+      '<span><b>'+esc(r.batch)+'</b> · '+esc(r.module)+'</span><span>'+esc(datePart(r.ts) || r.ts)+'</span></div>' +
+      (r.liked ? '<div class="c-line"><strong>Liked:</strong>'+esc(r.liked)+'</div>' : '') +
+      (r.improve ? '<div class="c-line"><strong>Improve:</strong>'+esc(r.improve)+'</div>' : '') +
+      (!r.liked && !r.improve ? '<div class="mut">No written comment.</div>' : '') + '</li>';
+  }).join('') : '<li class="empty">No comments match your filter.</li>';
+}
+
+function renderR6(rows){
+  var groups = {};
+  rows.forEach(function(r){
+    var k = r.batch + '||' + r.module;
+    if (!groups[k]) groups[k] = { batch: r.batch, module: r.module, course: r.course, trainer: r.trainer, rows: [] };
+    groups[k].rows.push(r);
+  });
+
+  var lowPairs = Object.keys(groups).map(function(k){
+    var g = groups[k];
+    var ov = avg(g.rows.map(function(r){ return r.overall; }));
+    return {
+      key: k, batch: g.batch, module: g.module, course: g.course, trainer: g.trainer,
+      rows: g.rows,
+      count: g.rows.length,
+      overall: ov,
+      teaching: avg(g.rows.map(function(r){ return r.teaching; })),
+      content: avg(g.rows.map(function(r){ return r.content; })),
+      pace: avg(g.rows.map(function(r){ return r.pace; })),
+      action: (RAW.actions || {})[k] || { actionTaken: false, note: '', updatedAt: '' }
+    };
+  }).filter(function(p){ return p.overall !== null && p.overall < 3; })
+    .sort(function(a,b){ return a.overall - b.overall; });
+
+  $('r6Badge').textContent = lowPairs.length;
+
+  if (!lowPairs.length){
+    $('r6List').innerHTML = '<div class="card empty">No batch &amp; module pairs have an average Overall rating below 3.0 for the current filters.</div>';
+    return;
+  }
+
+  $('r6List').innerHTML = lowPairs.map(function(p, idx){
+    var done = !!p.action.actionTaken;
+    var commentsHtml = p.rows.filter(function(r){ return r.liked || r.improve; }).map(function(r){
+      return '<li><div class="c-meta"><span class="pill '+(r.overall<3?'low':'mid')+'">Overall '+esc(r.overall)+'</span><span>'+esc(datePart(r.ts))+'</span></div>' +
+        (r.liked ? '<div class="c-line"><strong>Liked:</strong>'+esc(r.liked)+'</div>' : '') +
+        (r.improve ? '<div class="c-line"><strong>Improve:</strong>'+esc(r.improve)+'</div>' : '') + '</li>';
+    }).join('') || '<li class="mut">No written comments for this pair.</li>';
+
+    return '<div class="attn-card '+(done?'done':'')+'" id="attn-'+idx+'">' +
+      '<div class="attn-head">' +
+        '<div><strong style="font-size:15px">'+esc(p.batch)+' · '+esc(p.module)+'</strong>' +
+        '<div class="mut">'+esc(p.course)+' · Trainer: <b>'+esc(p.trainer || '—')+'</b> · '+p.count+' responses</div></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+          '<span class="pill low">Overall '+p.overall.toFixed(2)+'</span>' +
+          (done ? '<span class="pill ok">Action taken</span>' : '<span class="pill mid">Pending action</span>') +
+        '</div>' +
+      '</div>' +
+      '<div class="mut" style="margin-top:6px">Teaching: '+fmtAvg(p.teaching)+' · Content: '+fmtAvg(p.content)+' · Pace: '+fmtAvg(p.pace)+'</div>' +
+      '<h3>Learner comments</h3><ul class="comment-list">'+commentsHtml+'</ul>' +
+      '<div class="action-box">' +
+        '<div class="action-row">' +
+          '<label class="chk"><input type="checkbox" id="actChk-'+idx+'" '+(done?'checked':'')+'>Action taken</label>' +
+          '<span class="mut" id="actTs-'+idx+'">'+(p.action.updatedAt ? 'Saved '+esc(p.action.updatedAt) : 'Not saved yet')+'</span>' +
+        '</div>' +
+        '<textarea id="actNote-'+idx+'" maxlength="500" placeholder="Record action taken (e.g., extra revision session scheduled, trainer coaching call)...">'+esc(p.action.note)+'</textarea>' +
+        '<div style="margin-top:8px;display:flex;gap:10px;align-items:center">' +
+          '<button type="button" class="primary" data-save-idx="'+idx+'">Save action</button>' +
+          '<span class="mut" id="actMsg-'+idx+'"></span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  document.querySelectorAll('[data-save-idx]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var idx = Number(btn.getAttribute('data-save-idx'));
+      var p = lowPairs[idx];
+      var taken = $('actChk-' + idx).checked;
+      var note = $('actNote-' + idx).value.trim();
+      btn.disabled = true;
+      $('actMsg-' + idx).textContent = 'Saving...';
+      callApi('saveAction', {
+        key: CURRENT_KEY,
+        payload: {
+          batch: p.batch, module: p.module, trainer: p.trainer, course: p.course,
+          avgOverall: p.overall, responseCount: p.count, actionTaken: taken, note: note
+        }
+      }).then(function(res){
+        if (!res || !res.ok){
+          $('actMsg-' + idx).textContent = 'Error: ' + ((res && res.error) || 'Failed to save');
+          return;
+        }
+        RAW.actions[p.key] = { actionTaken: res.actionTaken, note: res.note, updatedAt: res.updatedAt };
+        $('actMsg-' + idx).textContent = 'Saved!';
+        $('actTs-' + idx).textContent = 'Saved ' + res.updatedAt;
+        renderR6(getFilteredRows(getFilters()));
+      }).catch(function(err){
+        $('actMsg-' + idx).textContent = 'Error: ' + err.message;
+      }).finally(function(){ btn.disabled = false; });
+    });
+  });
+}
+
+function renderAll(){
+  if (!RAW) return;
+  var f = getFilters();
+  var rows = getFilteredRows(f);
+  renderR1(rows, f);
+  renderR2(rows, f);
+  renderR3();
+  renderR4(rows, f);
+  renderR5(rows, f);
+  renderR6(rows);
+}
+
+document.querySelectorAll('.tab').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var v = btn.getAttribute('data-view');
+    ACTIVE_VIEW = v;
+    document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('active', b === btn); });
+    document.querySelectorAll('.view').forEach(function(sec){ sec.hidden = (sec.id !== 'view-' + v); });
+  });
+});
+
+['fc','fb','ft','fr','fdFrom','fdTo'].forEach(function(id){ $(id).addEventListener('change', renderAll); });
+$('btnResetFilters').addEventListener('click', function(){
+  ['fc','fb','ft','fdFrom','fdTo'].forEach(function(id){ $(id).value = ''; });
+  $('fr').value = 'overall';
+  renderAll();
+});
+$('r3Batch').addEventListener('change', function(){ updateR3Modules(); renderR3(); });
+$('r3Module').addEventListener('change', renderR3);
+$('r3Search').addEventListener('input', renderR3);
+$('r4Module').addEventListener('change', function(){ renderR4(getFilteredRows(getFilters()), getFilters()); });
+$('r5Trainer').addEventListener('change', function(){ renderR5(getFilteredRows(getFilters()), getFilters()); });
+$('r5OnlyComments').addEventListener('change', function(){ renderR5(getFilteredRows(getFilters()), getFilters()); });
+$('r5Search').addEventListener('input', function(){ renderR5(getFilteredRows(getFilters()), getFilters()); });
+
+$('btnCopyPhones').addEventListener('click', function(){
+  var phones = getCurrentPendingList().map(function(l){ return l.phone; }).filter(Boolean);
+  if (!phones.length) return;
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(phones.join(', ')).then(function(){
+      var b = $('btnCopyPhones'); var old = b.textContent;
+      b.textContent = 'Copied ' + phones.length + '!';
+      setTimeout(function(){ b.textContent = old; }, 1800);
+    });
+  } else {
+    prompt('Copy phone numbers:', phones.join(', '));
+  }
+});
+
+function csvCell(s){
+  var t = String(s === null || s === undefined ? '' : s);
+  if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+  return '"' + t.replace(/"/g, '""') + '"';
+}
+$('btnExportCsv').addEventListener('click', function(){
+  var b = $('r3Batch').value, m = $('r3Module').value;
+  var rows = [['Learner_ID','Name','Email','Phone','Batch','Module']].concat(
+    getCurrentPendingList().map(function(l){ return [l.learnerId, l.name, l.email, l.phone, b, m]; })
+  );
+  var csv = rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = ('pending_' + b + '_' + m).replace(/[^a-z0-9_-]+/gi, '_') + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+$('btnRefresh').addEventListener('click', loadData);
+$('btnLock').addEventListener('click', function(){
+  CURRENT_KEY = '';
+  try { sessionStorage.removeItem('cf_dash_key'); } catch(e){}
+  $('passInput').value = '';
+  loadData();
+});
+$('gateForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var k = $('passInput').value.trim();
+  if (!k) return;
+  CURRENT_KEY = k;
+  try { sessionStorage.setItem('cf_dash_key', k); } catch(e){}
+  $('gateErr').hidden = true;
+  loadData();
+});
+
+loadData();
+</script>
+</body>
+</html>
